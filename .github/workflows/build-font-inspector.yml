@@ -64,15 +64,71 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish or update latest Windows release
+      - name: Compare build with current release assets
+        id: compare
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "windows-portable-latest"
           gh release view $tag --repo "${{ github.repository }}" 2>$null
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag "dist/FontNameInspector.exe" "dist/FontNameInspector-Portable.zip" --repo "${{ github.repository }}" --clobber
-          } else {
-            gh release create $tag "dist/FontNameInspector.exe" "dist/FontNameInspector-Portable.zip" --repo "${{ github.repository }}" --prerelease --title "Font Name Inspector - Windows 免安装版（最新）" --notes "由 GitHub Actions 自动云编译。下载 ZIP 解压后双击 FontNameInspector.exe，无需在本机安装 Python 或 FontTools。"
+          if ($LASTEXITCODE -ne 0) {
+            "same=false" >> $env:GITHUB_OUTPUT
+            "No existing release was found; the current release was not changed." >> $env:GITHUB_STEP_SUMMARY
+            exit 0
           }
+
+          New-Item -ItemType Directory -Force -Path "previous-release" | Out-Null
+          gh release download $tag --repo "${{ github.repository }}" --dir "previous-release" --pattern "FontNameInspector.exe" --pattern "FontNameInspector-Portable.zip"
+          if ($LASTEXITCODE -ne 0) {
+            "same=false" >> $env:GITHUB_OUTPUT
+            "Could not download both existing release assets; publication was skipped." >> $env:GITHUB_STEP_SUMMARY
+            exit 0
+          }
+
+          $same = $true
+          foreach ($name in @("FontNameInspector.exe", "FontNameInspector-Portable.zip")) {
+            $oldPath = Join-Path "previous-release" $name
+            $newPath = Join-Path "dist" $name
+            if (!(Test-Path $oldPath) -or !(Test-Path $newPath)) {
+              $same = $false
+              "Missing asset for comparison: $name" >> $env:GITHUB_STEP_SUMMARY
+              continue
+            }
+            $oldHash = (Get-FileHash $oldPath -Algorithm SHA256).Hash
+            $newHash = (Get-FileHash $newPath -Algorithm SHA256).Hash
+            "SHA-256 $name — release: $oldHash; build: $newHash" >> $env:GITHUB_STEP_SUMMARY
+            if ($oldHash -ne $newHash) { $same = $false }
+          }
+
+          "same=$($same.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          if ($same) {
+            "Both build assets are byte-for-byte identical to the current release." >> $env:GITHUB_STEP_SUMMARY
+          } else {
+            "Build assets differ from the current release. Existing release assets and prerelease status were left unchanged." >> $env:GITHUB_STEP_SUMMARY
+          }
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FontNameInspector-Windows-Portable
+          path: |
+            dist/FontNameInspector.exe
+            dist/FontNameInspector-Portable.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish identical assets as a formal release
+        if: steps.compare.outputs.same == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "windows-portable-latest"
+          gh release upload $tag "dist/FontNameInspector.exe" "dist/FontNameInspector-Portable.zip" --repo "${{ github.repository }}" --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Failed to upload the verified release assets." }
+
+          $release = gh api "repos/${{ github.repository }}/releases/tags/$tag" | ConvertFrom-Json
+          gh api --method PATCH "repos/${{ github.repository }}/releases/$($release.id)" -F prerelease=false -f name="Font Name Inspector - Windows 免安装版（正式发行版）" -f body="由 GitHub Actions 在 Windows runner 上自动构建。ZIP 解压后双击 FontNameInspector.exe 即可运行，无需在本机安装 Python 或 FontTools。"
+          if ($LASTEXITCODE -ne 0) { throw "Failed to mark the release as a formal release." }
+          "Verified identical EXE and ZIP assets; the release is now a formal release (not a prerelease)." >> $env:GITHUB_STEP_SUMMARY
