@@ -4,6 +4,12 @@
 
 用于扫描字体文件并读取字体内部名称、字重及 Unicode 字符覆盖情况，适合整理 Windows 字体目录和 mpv 字幕字体库。
 
+## 当前正式发行版
+
+**FontNameInspector 1.2.0** · Windows 免安装正式版
+
+[查看正式发行说明](https://github.com/WuLinLee/FontNameInspector/releases/latest)
+
 ## 下载
 
 **推荐下载：免安装压缩包**
@@ -51,7 +57,9 @@ CSV 可用 Excel 等表格软件打开；JSON 保存完整结构化数据；TXT 
 - [cmap 恢复测试](tools/tests/test_cmap_recovery.py)
 - [免安装版使用说明](tools/README_免安装使用.md)
 
-当前云端构建由 GitHub Actions 的 Windows runner 执行，使用 Python 3.14；构建依赖固定为 FontTools 4.68.0 和 PyInstaller 6.22.3。构建成功后会发布 ZIP 与 EXE 到上方的固定 Release 下载地址。
+当前正式版为 **1.2.0**，由 [GitHub Actions Windows 构建流程](https://github.com/WuLinLee/FontNameInspector/actions/runs/46389173361)成功构建。构建环境为 Python 3.14.10；直接依赖固定为 FontTools 4.68.0 和 PyInstaller 6.22.3。正式发行版下载地址固定在上方的 Release。
+
+本次构建与此前预览版对应构建核对后，应用源码、测试、构建依赖清单和 ZIP 内使用说明均保持一致；两次构建使用的 Python 与实际安装依赖版本也相同。重新打包生成的 EXE / ZIP 并非逐字节相同，因此以源码和构建输入一致性核验版本，而不把 SHA-256 不同误判为程序代码变更。
 
 
 ### 开源项目、依赖与实现参考
