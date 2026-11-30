@@ -59,28 +59,20 @@ CSV 可用 Excel 等表格软件打开；JSON 保存完整结构化数据；TXT 
 #### 直接使用的开源项目
 
 - **[FontTools](https://github.com/fonttools/fonttools) 4.68.0**（MIT License）：核心字体解析依赖。程序通过 `TTFont`、`TTCollection` 读取 TTF / OTF / TTC / OTC 文件及其字体表，包括 `name`、`OS/2`、`head`、`fvar` 等。版本固定在 [tools/requirements-build.txt](tools/requirements-build.txt)。[对应版本许可证](https://github.com/fonttools/fonttools/blob/4.68.0/LICENSE)
-- **[PyInstaller](https://github.com/pyinstaller/pyinstaller) 6.22.3**：仅用于构建阶段，将 Python 程序及运行依赖打包为 Windows 单文件 EXE；不是扫描逻辑的实现依赖。版本固定在 [tools/requirements-build.txt](tools/requirements-build.txt)。其许可证及 Bootloader Exception 见[对应版本的 COPYING.txt](https://github.com/pyinstaller/pyinstaller/blob/v6.22.3/COPYING.txt)。
+- **[PyInstaller](https://github.com/pyinstaller/pyinstaller) 6.22.3**：只用于构建阶段，将 Python 程序及运行依赖打包为 Windows 单文件 EXE；不负责扫描字体。版本固定在 [tools/requirements-build.txt](tools/requirements-build.txt)。许可证及 Bootloader Exception 见[对应版本的 COPYING.txt](https://github.com/pyinstaller/pyinstaller/blob/v6.22.3/COPYING.txt)。
 
 #### 标准库与构建平台
 
-- **Python 3.14 标准库**：界面使用 Tkinter / ttk，文件遍历、线程、CSV、JSON 等功能使用 Python 标准库；不额外依赖第三方 GUI 框架。
+- **Python 3.14 标准库**：界面使用 Tkinter / ttk，文件遍历、线程、CSV、JSON 等功能使用 Python 标准库；没有额外引入第三方 GUI 框架。
 - **GitHub Actions**：只负责在 Windows runner 上运行测试、构建 EXE / ZIP 和更新 Release，不是程序运行时依赖。
 
 #### 字体格式技术规范
 
-- **[Microsoft OpenType 'cmap' 表规范](https://learn.microsoft.com/en-us/typography/opentype/spec/cmap)**：作为字符到字形映射表结构的技术依据。扫描器自行读取并容错解析部分 Unicode cmap 子表（包括格式 4、12、13 等），将成功恢复的字符覆盖与解析诊断分别记录。
+- **[Microsoft OpenType 'cmap' 表规范](https://learn.microsoft.com/en-us/typography/opentype/spec/cmap)**：作为字符到字形映射表结构的技术依据。扫描器自行读取并容错解析 Unicode cmap 格式 0、4、6、12、13 子表，并分别记录恢复出的字符覆盖和解析诊断。
 
 #### 源码来源说明
 
 扫描器的界面、目录扫描、字体元数据整理、CSV / JSON 报告，以及针对非标准 cmap 数据的容错处理，均由本仓库的 `tools/font_name_inspector.py` 维护。根据本仓库可查的初始提交与后续修改记录，没有发现它整合或复制了另一个独立字体扫描器项目的源码；因此这里列出实际使用的开源依赖和技术规范，不虚构额外的“参考项目”。
-
-
-- **Python**：程序使用 Python 3 和标准库（包括 Tkinter）实现界面、目录遍历及 CSV/JSON 导出，运行时不需要单独安装 Python（已打包进 EXE）。[Python 官方网站](https://www.python.org/)
-- **FontTools 4.68.0**：负责读取 TTF/OTF/TTC/OTC 的 OpenType 字体表及字体元数据；依赖版本固定在 [tools/requirements-build.txt](tools/requirements-build.txt)。[FontTools 官方源码仓库](https://github.com/fonttools/fonttools)
-- **PyInstaller 6.22.3**：将扫描器与运行依赖打包为 Windows 单文件 EXE；依赖版本同样固定在 requirements 文件中。[PyInstaller 官方源码仓库](https://github.com/pyinstaller/pyinstaller)
-- **GitHub Actions**：按 [构建工作流](.github/workflows/build-font-inspector.yml) 在 Windows runner 上运行测试、构建 EXE/ZIP，并更新固定 Release。
-
-扫描器自身的可维护源码在本仓库的 `tools/font_name_inspector.py`；第三方依赖通过固定版本安装，不把 FontTools 或 PyInstaller 的源码复制进本仓库。
 
 ## 注意事项
 
