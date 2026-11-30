@@ -53,6 +53,16 @@ CSV 可用 Excel 等表格软件打开；JSON 保存完整结构化数据；TXT 
 
 当前云端构建由 GitHub Actions 的 Windows runner 执行，使用 Python 3.14；构建依赖固定为 FontTools 4.68.0 和 PyInstaller 6.22.3。构建成功后会发布 ZIP 与 EXE 到上方的固定 Release 下载地址。
 
+
+### 依赖与上游项目来源
+
+- **Python**：程序使用 Python 3 和标准库（包括 Tkinter）实现界面、目录遍历及 CSV/JSON 导出，运行时不需要单独安装 Python（已打包进 EXE）。[Python 官方网站](https://www.python.org/)
+- **FontTools 4.68.0**：负责读取 TTF/OTF/TTC/OTC 的 OpenType 字体表及字体元数据；依赖版本固定在 [tools/requirements-build.txt](tools/requirements-build.txt)。[FontTools 官方源码仓库](https://github.com/fonttools/fonttools)
+- **PyInstaller 6.22.3**：将扫描器与运行依赖打包为 Windows 单文件 EXE；依赖版本同样固定在 requirements 文件中。[PyInstaller 官方源码仓库](https://github.com/pyinstaller/pyinstaller)
+- **GitHub Actions**：按 [构建工作流](.github/workflows/build-font-inspector.yml) 在 Windows runner 上运行测试、构建 EXE/ZIP，并更新固定 Release。
+
+扫描器自身的可维护源码在本仓库的 `tools/font_name_inspector.py`；第三方依赖通过固定版本安装，不把 FontTools 或 PyInstaller 的源码复制进本仓库。
+
 ## 注意事项
 
 - 程序只读取字体文件，不会安装、修改或删除字体。
