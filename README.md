@@ -8,13 +8,13 @@
 
 **推荐下载：免安装压缩包**
 
-[下载 FontNameInspector-Portable.zip](https://github.com/WuLinLee/just/releases/download/windows-portable-latest/FontNameInspector-Portable.zip)
+[下载 FontNameInspector-Portable.zip](https://github.com/WuLinLee/FontNameInspector/releases/download/windows-portable-latest/FontNameInspector-Portable.zip)
 
 下载后解压，双击 `FontNameInspector.exe` 即可运行。
 
 **单文件版本**
 
-[直接下载 FontNameInspector.exe](https://github.com/WuLinLee/just/releases/download/windows-portable-latest/FontNameInspector.exe)
+[直接下载 FontNameInspector.exe](https://github.com/WuLinLee/FontNameInspector/releases/download/windows-portable-latest/FontNameInspector.exe)
 
 ## 使用方法
 
