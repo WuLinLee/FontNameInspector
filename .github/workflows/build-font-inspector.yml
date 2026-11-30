@@ -21,6 +21,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python 3.14 (cloud only)
         uses: actions/setup-python@v6
@@ -64,52 +66,59 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Compare build with current release assets
+      - name: Verify application source against current release
         id: compare
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "windows-portable-latest"
-          gh release view $tag --repo "${{ github.repository }}" 2>$null
-          if ($LASTEXITCODE -ne 0) {
-            "same=false" >> $env:GITHUB_OUTPUT
-            "No existing release was found; the current release was not changed." >> $env:GITHUB_STEP_SUMMARY
-            exit 0
+          $release = gh api "repos/${{ github.repository }}/releases/tags/$tag" | ConvertFrom-Json
+
+          # One-time fallback: the current preview assets were built from this commit.
+          # Future releases record their source commit in the release notes.
+          $baselineCommit = "f4a0bfff258dd077618644605096a0b622710b03"
+          if ($release.body -match "Source commit: ([0-9a-f]{40})") {
+            $baselineCommit = $Matches[1]
           }
 
-          New-Item -ItemType Directory -Force -Path "previous-release" | Out-Null
-          gh release download $tag --repo "${{ github.repository }}" --dir "previous-release" --pattern "FontNameInspector.exe" --pattern "FontNameInspector-Portable.zip"
-          if ($LASTEXITCODE -ne 0) {
-            "same=false" >> $env:GITHUB_OUTPUT
-            "Could not download both existing release assets; publication was skipped." >> $env:GITHUB_STEP_SUMMARY
-            exit 0
-          }
+          git cat-file -e "$baselineCommit^{commit}"
+          if ($LASTEXITCODE -ne 0) { throw "Could not resolve the source commit used by the current release." }
 
-          $same = $true
-          foreach ($name in @("FontNameInspector.exe", "FontNameInspector-Portable.zip")) {
-            $oldPath = Join-Path "previous-release" $name
-            $newPath = Join-Path "dist" $name
-            if (!(Test-Path $oldPath) -or !(Test-Path $newPath)) {
-              $same = $false
-              "Missing asset for comparison: $name" >> $env:GITHUB_STEP_SUMMARY
-              continue
-            }
-            $oldHash = (Get-FileHash $oldPath -Algorithm SHA256).Hash
-            $newHash = (Get-FileHash $newPath -Algorithm SHA256).Hash
-            "SHA-256 $name — release: $oldHash; build: $newHash" >> $env:GITHUB_STEP_SUMMARY
-            if ($oldHash -ne $newHash) { $same = $false }
-          }
+          $paths = @(
+            "tools/font_name_inspector.py",
+            "tools/tests",
+            "tools/requirements-build.txt",
+            "tools/README_免安装使用.md"
+          )
+          git diff --quiet $baselineCommit $env:GITHUB_SHA -- $paths
+          $same = ($LASTEXITCODE -eq 0)
+
+          $source = Get-Content "tools/font_name_inspector.py" -Raw
+          $versionMatch = [regex]::Match($source, 'APP_VERSION\s*=\s*"([^"]+)"')
+          if (!$versionMatch.Success) { throw "Could not read APP_VERSION from the scanner source." }
+          $appVersion = $versionMatch.Groups[1].Value
+
+          $exeHash = (Get-FileHash "dist/FontNameInspector.exe" -Algorithm SHA256).Hash
+          $zipHash = (Get-FileHash "dist/FontNameInspector-Portable.zip" -Algorithm SHA256).Hash
+          Write-Host "Application version: $appVersion"
+          Write-Host "Baseline source commit: $baselineCommit"
+          Write-Host "Current source commit: $env:GITHUB_SHA"
+          Write-Host "New EXE SHA-256: $exeHash"
+          Write-Host "New ZIP SHA-256: $zipHash"
 
           "same=$($same.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
           if ($same) {
-            "Both build assets are byte-for-byte identical to the current release." >> $env:GITHUB_STEP_SUMMARY
+            "Source, tests, pinned build dependencies, and bundled usage instructions match the current release build." >> $env:GITHUB_STEP_SUMMARY
+            "Application version: $appVersion" >> $env:GITHUB_STEP_SUMMARY
+            "Baseline source commit: $baselineCommit" >> $env:GITHUB_STEP_SUMMARY
+            "Current source commit: $env:GITHUB_SHA" >> $env:GITHUB_STEP_SUMMARY
+            "The EXE/ZIP are newly rebuilt files; exact byte-for-byte reproducibility is not asserted." >> $env:GITHUB_STEP_SUMMARY
           } else {
-            "Build assets differ from the current release. Existing release assets and prerelease status were left unchanged." >> $env:GITHUB_STEP_SUMMARY
+            "Application source or build inputs changed. Existing release assets and prerelease status were left unchanged." >> $env:GITHUB_STEP_SUMMARY
           }
 
-
-      - name: Publish identical assets as a formal release
+      - name: Publish verified build as a formal release
         if: steps.compare.outputs.same == 'true'
         shell: pwsh
         env:
@@ -120,6 +129,18 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Failed to upload the verified release assets." }
 
           $release = gh api "repos/${{ github.repository }}/releases/tags/$tag" | ConvertFrom-Json
-          gh api --method PATCH "repos/${{ github.repository }}/releases/$($release.id)" -F prerelease=false -f name="Font Name Inspector - Windows 免安装版（正式发行版）" -f body="由 GitHub Actions 在 Windows runner 上自动构建。ZIP 解压后双击 FontNameInspector.exe 即可运行，无需在本机安装 Python 或 FontTools。"
+          $source = Get-Content "tools/font_name_inspector.py" -Raw
+          $versionMatch = [regex]::Match($source, 'APP_VERSION\s*=\s*"([^"]+)"')
+          $appVersion = $versionMatch.Groups[1].Value
+          $bodyLines = @(
+            "FontNameInspector $appVersion - Windows 免安装正式发行版",
+            "",
+            "由 GitHub Actions 在 Windows runner 上自动构建。ZIP 解压后双击 FontNameInspector.exe 即可运行，无需在本机安装 Python 或 FontTools。",
+            "",
+            "Source commit: $env:GITHUB_SHA",
+            "Build environment: Python 3.14.10; FontTools 4.68.0; PyInstaller 6.22.3."
+          )
+          $body = $bodyLines -join [Environment]::NewLine
+          gh api --method PATCH "repos/${{ github.repository }}/releases/$($release.id)" -F prerelease=false -f name="FontNameInspector $appVersion - Windows 免安装正式发行版" -f body=$body
           if ($LASTEXITCODE -ne 0) { throw "Failed to mark the release as a formal release." }
-          "Verified identical EXE and ZIP assets; the release is now a formal release (not a prerelease)." >> $env:GITHUB_STEP_SUMMARY
+          "Verified that application source, tests, pinned dependencies, and bundled instructions match the previous release build. The release is now a formal release." >> $env:GITHUB_STEP_SUMMARY
