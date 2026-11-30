@@ -18,10 +18,12 @@
 
 ## 使用方法
 
-1. 下载上方 ZIP 压缩包并解压。
+1. 下载 ZIP 压缩包并解压。
 2. 双击运行 `FontNameInspector.exe`。
 3. 点击“浏览…”选择需要扫描的字体文件夹。
 4. 点击“开始扫描”。也可以将字体文件夹直接拖到 EXE 图标上启动。
+
+本机无需安装 Python、pip 或 FontTools；扫描时不需要联网。
 
 ## 扫描内容
 
@@ -39,9 +41,19 @@
 
 CSV 可用 Excel 等表格软件打开；JSON 保存完整结构化数据；TXT 用于查看 cmap 恢复诊断或读取问题。日志中的恢复警告不等于字体文件损坏，应结合具体状态判断。
 
-## 运行要求与注意事项
+## 源码与构建来源
 
-- 适用于 Windows，无需在本机安装 Python、pip 或 FontTools。
-- 免安装运行；扫描时不需要联网。
+源码和构建配置保留在本仓库：
+
+- [扫描器源码](tools/font_name_inspector.py)
+- [Windows 构建工作流](.github/workflows/build-font-inspector.yml)
+- [构建依赖及固定版本](tools/requirements-build.txt)
+- [cmap 恢复测试](tools/tests/test_cmap_recovery.py)
+- [免安装版使用说明](tools/README_免安装使用.md)
+
+当前云端构建由 GitHub Actions 的 Windows runner 执行，使用 Python 3.14；构建依赖固定为 FontTools 4.68.0 和 PyInstaller 6.22.3。构建成功后会发布 ZIP 与 EXE 到上方的固定 Release 下载地址。
+
+## 注意事项
+
 - 程序只读取字体文件，不会安装、修改或删除字体。
 - 扫描结果反映字体元数据和字符映射，不等同于 Windows 或 mpv/libass 的完整字体匹配结果。关键字幕字体仍建议使用真实 ASS 在目标播放器中验证。
