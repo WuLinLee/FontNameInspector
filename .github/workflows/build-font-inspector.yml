@@ -108,15 +108,6 @@ jobs:
             "Build assets differ from the current release. Existing release assets and prerelease status were left unchanged." >> $env:GITHUB_STEP_SUMMARY
           }
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: FontNameInspector-Windows-Portable
-          path: |
-            dist/FontNameInspector.exe
-            dist/FontNameInspector-Portable.zip
-          if-no-files-found: error
-          retention-days: 30
 
       - name: Publish identical assets as a formal release
         if: steps.compare.outputs.same == 'true'
