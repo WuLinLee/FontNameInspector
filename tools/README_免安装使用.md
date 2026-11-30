@@ -2,7 +2,7 @@
 
 ## 下载和使用
 
-1. 打开本仓库的 [Releases 页面](https://github.com/WuLinLee/just/releases/latest)。
+1. 打开本仓库的 [Releases 页面](https://github.com/WuLinLee/FontNameInspector/releases/latest)。
 2. 下载 FontNameInspector-Portable.zip 并解压。
 3. 双击 FontNameInspector.exe。
 4. 点击“浏览…”选择字体目录，例如 E:\mpv-lazy\font for mpv。
